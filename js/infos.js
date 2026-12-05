@@ -517,6 +517,27 @@
     video.pause();
     if (!document.hidden) kick();
   });
+  /* Leaving for another page: hold the frame on screen. While the page blurs
+     away, a phone can drop the video's own layer for a moment, and what shows
+     through is the stage behind it - the film's first frame. A still of the
+     frame being shown, laid over the video, keeps the picture where it is. */
+  var still = null;
+  window.addEventListener("slide:leave", function () {
+    if (still || video.readyState < 2 || !video.videoWidth) return;
+    try {
+      still = document.createElement("canvas");
+      still.width = video.videoWidth;
+      still.height = video.videoHeight;
+      still.getContext("2d").drawImage(video, 0, 0, still.width, still.height);
+      still.className = "infos__video";
+      still.setAttribute("aria-hidden", "true");
+      video.parentNode.insertBefore(still, video.nextSibling);
+      video.parentNode.style.backgroundImage = "none";
+    } catch (e) {
+      still = null;
+    }
+  });
+
   window.addEventListener("pagehide", function () {
     videoSuspended = true;
     video.pause();
@@ -524,6 +545,11 @@
   window.addEventListener("pageshow", function (e) {
     videoSuspended = false;
     if (e.persisted) {
+      if (still) {
+        still.remove();
+        still = null;
+        video.parentNode.style.backgroundImage = "";
+      }
       window.scrollTo(0, 0);
       at = 0;
       gliding = false;
